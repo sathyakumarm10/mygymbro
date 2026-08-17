@@ -1,0 +1,223 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum ExerciseType {
+  STRENGTH
+  BODYWEIGHT
+  CALISTHENICS
+  CARDIO
+  MOBILITY
+  STRETCHING
+}
+
+enum WeightUnit {
+  KG
+  LB
+}
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHTLY_ACTIVE
+  MODERATELY_ACTIVE
+  VERY_ACTIVE
+  EXTRA_ACTIVE
+}
+
+enum NutritionFitnessGoal {
+  LOSE_WEIGHT
+  MAINTAIN_WEIGHT
+  GAIN_MUSCLE
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+model DatabaseTest {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(100)
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  profile      UserProfile?
+  workouts     Workout[]
+}
+
+model UserProfile {
+  id                  String              @id @default(cuid())
+  userId              String              @unique
+  user                User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                String              @db.VarChar(100)
+  age                 Int
+  heightCm            Float
+  weightKg            Float
+  gender              String?             @db.VarChar(20)
+  fitnessLevel        String              @db.VarChar(20)
+  trainingGoal        String              @db.VarChar(30)
+  trainingDaysPerWeek Int
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  nutritionProfile    NutritionProfile?
+}
+
+model MuscleGroup {
+  id                    String                  @id @default(cuid())
+  name                  String                  @unique @db.VarChar(80)
+  description           String                  @db.Text
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+  primaryExercises      Exercise[]              @relation("PrimaryMuscleGroup")
+  secondaryExerciseRefs ExerciseSecondaryMuscle[] @relation("SecondaryMuscleGroup")
+}
+
+model Exercise {
+  id                   String                  @id @default(cuid())
+  name                 String                  @unique @db.VarChar(120)
+  description          String                  @db.Text
+  instructions         String                  @db.Text
+  commonMistakes       String                  @db.Text
+  safetyTips           String                  @db.Text
+  difficulty           Difficulty
+  exerciseType         ExerciseType
+  equipment            String                  @db.VarChar(40)
+  primaryMuscleGroupId String
+  primaryMuscleGroup   MuscleGroup             @relation("PrimaryMuscleGroup", fields: [primaryMuscleGroupId], references: [id])
+  imageUrl             String?
+  videoUrl             String?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  secondaryMuscles     ExerciseSecondaryMuscle[]
+  workoutExercises     WorkoutExercise[]
+}
+
+model Workout {
+  id          String            @id @default(cuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String            @db.VarChar(120)
+  description String?           @db.Text
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  exercises   WorkoutExercise[]
+
+  @@index([userId])
+}
+
+model WorkoutExercise {
+  id         String       @id @default(cuid())
+  workoutId  String
+  exerciseId String
+  order      Int
+  notes      String?      @db.Text
+  workout    Workout      @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exercise   Exercise     @relation(fields: [exerciseId], references: [id])
+  sets       WorkoutSet[]
+
+  @@index([workoutId])
+  @@index([exerciseId])
+}
+
+model WorkoutSet {
+  id                String          @id @default(cuid())
+  workoutExerciseId String
+  setNumber         Int
+  reps              Int
+  weight            Float?
+  weightUnit        WeightUnit?
+  completed         Boolean         @default(false)
+  completedAt       DateTime?
+  workoutExercise   WorkoutExercise @relation(fields: [workoutExerciseId], references: [id], onDelete: Cascade)
+
+  @@index([workoutExerciseId])
+}
+
+model NutritionProfile {
+  id            String               @id @default(cuid())
+  userProfileId String               @unique
+  heightCm      Float
+  weightKg      Float
+  age           Int
+  sex           String               @db.VarChar(20)
+  activityLevel ActivityLevel
+  fitnessGoal   NutritionFitnessGoal
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  userProfile   UserProfile          @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  targets       NutritionTarget[]
+}
+
+model NutritionTarget {
+  id                String          @id @default(cuid())
+  nutritionProfileId String
+  dailyCalories     Int
+  proteinGrams      Int
+  carbsGrams        Int
+  fatGrams          Int
+  calculationDate   DateTime        @default(now())
+  createdAt         DateTime        @default(now())
+  nutritionProfile  NutritionProfile @relation(fields: [nutritionProfileId], references: [id], onDelete: Cascade)
+
+  @@index([nutritionProfileId])
+}
+
+model FoodItem {
+  id           String    @id @default(cuid())
+  name         String    @unique @db.VarChar(120)
+  servingSize  Float
+  servingUnit  String    @db.VarChar(50)
+  calories     Int
+  proteinGrams Float
+  carbsGrams   Float
+  fatGrams     Float
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  foodLogs     FoodLog[]
+}
+
+model FoodLog {
+  id           String   @id @default(cuid())
+  foodItemId   String
+  date         DateTime
+  mealType     MealType
+  servings     Float
+  calories     Int
+  proteinGrams Float
+  carbsGrams   Float
+  fatGrams     Float
+  notes        String?
+  createdAt    DateTime @default(now())
+  foodItem     FoodItem @relation(fields: [foodItemId], references: [id])
+
+  @@index([date])
+}
+
+model ExerciseSecondaryMuscle {
+  exerciseId    String
+  muscleGroupId String
+  exercise      Exercise    @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  muscleGroup   MuscleGroup @relation("SecondaryMuscleGroup", fields: [muscleGroupId], references: [id], onDelete: Cascade)
+
+  @@id([exerciseId, muscleGroupId])
+}

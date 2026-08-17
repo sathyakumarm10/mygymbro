@@ -1,0 +1,70 @@
+# MyGymBro - React frontend + Express backend
+# Both images are built from the repository root because they share the
+# npm workspace lock file (package-lock.json).
+services:
+  web:
+    # React + Vite frontend (development server with HMR)
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      # host:container -> the browser reaches Vite on http://localhost:5173
+      - "5173:5173"
+    environment:
+      # The browser runs on the host, outside the Docker network, so it must
+      # reach the API via localhost (NOT the Docker service name "api").
+      VITE_API_URL: http://localhost:5000
+    depends_on:
+      - api
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: mygymbro-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mygymbro}
+      POSTGRES_USER: ${POSTGRES_USER:-mygymbro_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_please}
+    ports:
+      - "5432:5432"
+    volumes:
+      - mygymbro-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mygymbro_user} -d ${POSTGRES_DB:-mygymbro}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  api:
+    # Express backend (Node.js + TypeScript)
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      args:
+        DATABASE_URL: postgresql://${POSTGRES_USER:-mygymbro_user}:${POSTGRES_PASSWORD:-change_me_please}@postgres:5432/${POSTGRES_DB:-mygymbro}
+    ports:
+      # host:container -> health checks and API calls use http://localhost:5000
+      - "5000:5000"
+    # Runtime env vars come from the local apps/api/.env file. The file is
+    # never copied into the image; compose only injects the values at runtime.
+    env_file:
+      - apps/api/.env
+    environment:
+      PORT: 5000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mygymbro_user}:${POSTGRES_PASSWORD:-change_me_please}@postgres:5432/${POSTGRES_DB:-mygymbro}
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-in-production-9f8a7b6c}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  mygymbro-postgres-data:

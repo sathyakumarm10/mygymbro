@@ -1,0 +1,28 @@
+# Dependencies and build output (regenerated inside Docker).
+# "**/" matches nested directories too (e.g. apps/api/node_modules).
+**/node_modules
+**/dist
+**/build
+**/coverage
+
+# Environment files may contain secrets; never copy them into an image
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Logs
+**/*.log
+npm-debug.log*
+
+# Git and editor metadata
+.git
+.gitignore
+.DS_Store
+.vscode
+.idea
+
+# Local data volumes
+docker-data
+postgres-data
+redis-data

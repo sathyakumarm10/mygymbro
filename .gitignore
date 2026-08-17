@@ -1,0 +1,24 @@
+node_modules/
+dist/
+build/
+coverage/
+
+.env
+.env.local
+.env.development
+.env.production
+
+*.log
+
+.DS_Store
+
+.vscode/
+
+docker-data/
+postgres-data/
+redis-data/
+# AI agent tooling caches (duplicated skill docs, not application code)
+.agents/
+.claude/
+.windsurf/
+skills-lock.json

@@ -1,0 +1,20 @@
+# Dependencies and build output (regenerated inside Docker)
+node_modules
+dist
+
+# Environment files may contain secrets; never copy them into an image
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Git and editor metadata
+.git
+.gitignore
+.DS_Store
+.vscode
+.idea
+
+# Logs
+*.log
+npm-debug.log*
