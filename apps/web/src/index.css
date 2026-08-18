@@ -1348,3 +1348,36 @@ a:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Profile Details View ---------- */
+
+.profile-header-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.profile-details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 16px;
+}
+
+.profile-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(154, 163, 178, 0.05);
+  border: 1px solid var(--border);
+}
+
+.profile-detail-value {
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 600;
+}

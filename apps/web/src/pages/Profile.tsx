@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   getProfile,
   createProfile,
@@ -115,28 +114,45 @@ const STEP_META = [
 ];
 
 export function Profile() {
-  const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [existingProfile, setExistingProfile] = useState<UserProfile | null>(null);
+  const [viewMode, setViewMode] = useState<"view" | "edit" | "onboarding">("onboarding");
   const [errors, setErrors] = useState<string[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "saving" | "error">("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const profile = await getProfile();
-        setForm(toFormState(profile));
-      } catch (err) {
-        if (!(err instanceof Error && err.message.includes("404"))) {
-          setLoadError(err instanceof Error ? err.message : "Unable to load your profile.");
-        }
-      } finally {
-        setStatus("ready");
+  const loadProfileData = async () => {
+    setStatus("loading");
+    setLoadError(null);
+    try {
+      const profile = await getProfile();
+      setExistingProfile(profile);
+      setForm(toFormState(profile));
+      setViewMode("view");
+    } catch (err) {
+      const isNotFound =
+        err instanceof Error &&
+        (err.message.includes("404") ||
+          err.message.toLowerCase().includes("no profile found yet"));
+      if (isNotFound) {
+        setExistingProfile(null);
+        setForm(EMPTY_FORM);
+        setViewMode("onboarding");
+      } else {
+        setLoadError(err instanceof Error ? err.message : "Unable to load your profile.");
       }
-    };
-    load();
+    } finally {
+      setStatus("ready");
+    }
+  };
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadProfileData();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const updateField = (field: keyof FormState, value: string) => {
@@ -160,6 +176,26 @@ export function Profile() {
     setStep((prev) => Math.max(prev - 1, 1));
   };
 
+  const handleStartEdit = () => {
+    if (existingProfile) {
+      setForm(toFormState(existingProfile));
+    }
+    setStep(1);
+    setErrors([]);
+    setSuccessMessage(null);
+    setViewMode("edit");
+  };
+
+  const handleCancelEdit = () => {
+    if (existingProfile) {
+      setForm(toFormState(existingProfile));
+      setViewMode("view");
+    }
+    setStep(1);
+    setErrors([]);
+    setSuccessMessage(null);
+  };
+
   const handleSubmit = async () => {
     const stepErrors = validateStep(3, form);
     if (stepErrors.length > 0) {
@@ -174,18 +210,33 @@ export function Profile() {
     try {
       const input = toProfileInput(form);
       let profile: UserProfile;
-      try {
-        profile = await updateProfile(input);
-      } catch (err) {
-        if (err instanceof Error && err.message.includes("404")) {
-          profile = await createProfile(input);
-        } else {
-          throw err;
+      if (existingProfile || viewMode === "edit") {
+        try {
+          profile = await updateProfile(input);
+        } catch (err) {
+          const isNotFound =
+            err instanceof Error &&
+            (err.message.includes("404") ||
+              err.message.toLowerCase().includes("no profile found yet"));
+          if (isNotFound) {
+            profile = await createProfile(input);
+          } else {
+            throw err;
+          }
         }
+      } else {
+        profile = await createProfile(input);
       }
-      setSuccessMessage(`Profile saved. Welcome, ${profile.name}!`);
+
+      setExistingProfile(profile);
+      setForm(toFormState(profile));
+      setSuccessMessage(
+        viewMode === "onboarding"
+          ? `Welcome, ${profile.name}! Your profile has been created.`
+          : "Profile updated successfully."
+      );
+      setViewMode("view");
       setStatus("ready");
-      navigate("/");
     } catch (err) {
       setStatus("error");
       setErrors([err instanceof Error ? err.message : "Failed to save your profile."]);
@@ -197,17 +248,108 @@ export function Profile() {
   }
 
   if (loadError) {
-    return <ErrorState message={loadError} />;
+    return <ErrorState message={loadError} onRetry={loadProfileData} />;
   }
 
+  // --- Display Saved Profile View ---
+  if (viewMode === "view" && existingProfile) {
+    return (
+      <div className="page">
+        <header className="page-header">
+          <div className="profile-header-wrap">
+            <div>
+              <h1>Your Profile</h1>
+              <p className="page-subtitle">Manage your personal metrics and fitness goals.</p>
+            </div>
+            <Button onClick={handleStartEdit}>Edit Profile</Button>
+          </div>
+        </header>
+
+        {successMessage && (
+          <div className="form-success" role="status" style={{ marginBottom: 20 }}>
+            <p>{successMessage}</p>
+          </div>
+        )}
+
+        <div className="dashboard-grid">
+          <Card className="profile-overview-card">
+            <CardHeader title="Athlete Overview" subtitle="General personal details" />
+            <div className="profile-details-grid">
+              <div className="profile-detail-item">
+                <span className="metric-label">Name</span>
+                <span className="profile-detail-value">{existingProfile.name}</span>
+              </div>
+              <div className="profile-detail-item">
+                <span className="metric-label">Age</span>
+                <span className="profile-detail-value">{existingProfile.age} yrs</span>
+              </div>
+              <div className="profile-detail-item">
+                <span className="metric-label">Gender</span>
+                <span className="profile-detail-value">
+                  {existingProfile.gender
+                    ? existingProfile.gender.replace(/_/g, " ")
+                    : "Not specified"}
+                </span>
+              </div>
+              <div className="profile-detail-item">
+                <span className="metric-label">Training Days</span>
+                <span className="profile-detail-value">
+                  {existingProfile.trainingDaysPerWeek} days / week
+                </span>
+              </div>
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader title="Body Stats" subtitle="Current physical measurements" />
+            <div className="profile-details-grid">
+              <div className="profile-detail-item">
+                <span className="metric-label">Height</span>
+                <span className="profile-detail-value">{existingProfile.heightCm} cm</span>
+              </div>
+              <div className="profile-detail-item">
+                <span className="metric-label">Weight</span>
+                <span className="profile-detail-value">{existingProfile.weightKg} kg</span>
+              </div>
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader title="Training Plan" subtitle="Target goals & experience" />
+            <div className="profile-details-grid">
+              <div className="profile-detail-item">
+                <span className="metric-label">Fitness Level</span>
+                <span className="profile-detail-value" style={{ textTransform: "capitalize" }}>
+                  {existingProfile.fitnessLevel}
+                </span>
+              </div>
+              <div className="profile-detail-item">
+                <span className="metric-label">Primary Goal</span>
+                <span className="profile-detail-value" style={{ textTransform: "capitalize" }}>
+                  {existingProfile.trainingGoal.replace(/_/g, " ")}
+                </span>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  // --- Display Onboarding / Edit Form ---
   const meta = STEP_META[step - 1];
+  const isOnboarding = viewMode === "onboarding";
 
   return (
     <div className="page">
       <header className="page-header">
-        <h1>Your Profile</h1>
+        <h1>{isOnboarding ? "Let's build your profile" : "Edit Profile"}</h1>
         <p className="page-subtitle">
-          {status === "saving" ? "Saving your profile..." : "Set up your fitness profile."}
+          {status === "saving"
+            ? "Saving your profile..."
+            : isOnboarding
+            ? "Set up your fitness profile to get personalized recommendations."
+            : "Update your personal details and training preferences."}
         </p>
       </header>
 
@@ -364,6 +506,15 @@ export function Profile() {
         )}
 
         <div className="form-actions">
+          {!isOnboarding && (
+            <Button
+              variant="secondary"
+              onClick={handleCancelEdit}
+              disabled={status === "saving"}
+            >
+              Cancel
+            </Button>
+          )}
           {step > 1 && (
             <Button variant="ghost" onClick={handleBack} disabled={status === "saving"}>
               Back
@@ -373,7 +524,11 @@ export function Profile() {
             <Button onClick={handleNext}>Continue</Button>
           ) : (
             <Button onClick={handleSubmit} disabled={status === "saving"}>
-              {status === "saving" ? "Saving..." : "Save Profile"}
+              {status === "saving"
+                ? "Saving..."
+                : isOnboarding
+                ? "Complete Setup"
+                : "Save Changes"}
             </Button>
           )}
         </div>
