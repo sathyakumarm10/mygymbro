@@ -61,6 +61,7 @@ model User {
   updatedAt    DateTime      @updatedAt
   profile      UserProfile?
   workouts     Workout[]
+  foodLogs     FoodLog[]
 }
 
 model UserProfile {
@@ -198,6 +199,7 @@ model FoodItem {
 
 model FoodLog {
   id           String   @id @default(cuid())
+  userId       String
   foodItemId   String
   date         DateTime
   mealType     MealType
@@ -208,8 +210,11 @@ model FoodLog {
   fatGrams     Float
   notes        String?
   createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   foodItem     FoodItem @relation(fields: [foodItemId], references: [id])
 
+  @@index([userId])
+  @@index([userId, date])
   @@index([date])
 }
 

@@ -283,3 +283,184 @@ export const updateWorkoutSet = (
   input: Partial<Pick<WorkoutSetInput, "reps" | "weight" | "weightUnit" | "completed">>
 ) => put<WorkoutSet>(`/api/workouts/${workoutId}/sets/${setId}`, input);
 export const completeWorkout = (id: string) => post<Workout>(`/api/workouts/${id}/complete`, {});
+// ---------- Nutrition ----------
+
+export type ActivityLevel =
+  | "SEDENTARY"
+  | "LIGHTLY_ACTIVE"
+  | "MODERATELY_ACTIVE"
+  | "VERY_ACTIVE"
+  | "EXTRA_ACTIVE";
+
+export type NutritionFitnessGoal =
+  | "LOSE_WEIGHT"
+  | "MAINTAIN_WEIGHT"
+  | "GAIN_MUSCLE";
+
+export type MealType = "BREAKFAST" | "LUNCH" | "DINNER" | "SNACK";
+
+export type NutritionTarget = {
+  id: string;
+  nutritionProfileId: string;
+  dailyCalories: number;
+  proteinGrams: number;
+  carbsGrams: number;
+  fatGrams: number;
+  calculationDate: string;
+  createdAt: string;
+};
+
+export type NutritionProfile = {
+  id: string;
+  userProfileId: string;
+  heightCm: number;
+  weightKg: number;
+  age: number;
+  sex: string;
+  activityLevel: ActivityLevel;
+  fitnessGoal: NutritionFitnessGoal;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type NutritionProfileResponse = {
+  nutritionProfile: NutritionProfile;
+  currentTarget: NutritionTarget | null;
+};
+
+export type NutritionProfileUpdateInput = {
+  activityLevel?: ActivityLevel;
+  fitnessGoal?: NutritionFitnessGoal;
+  customTarget?: {
+    dailyCalories: number;
+    proteinGrams: number;
+    carbsGrams: number;
+    fatGrams: number;
+  };
+};
+
+export type FoodItem = {
+  id: string;
+  name: string;
+  servingSize: number;
+  servingUnit: string;
+  calories: number;
+  proteinGrams: number;
+  carbsGrams: number;
+  fatGrams: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type FoodLog = {
+  id: string;
+  userId: string;
+  foodItemId: string;
+  date: string;
+  mealType: MealType;
+  servings: number;
+  calories: number;
+  proteinGrams: number;
+  carbsGrams: number;
+  fatGrams: number;
+  notes: string | null;
+  createdAt: string;
+  foodItem: FoodItem;
+};
+
+export type FoodLogInput = {
+  foodItemId: string;
+  mealType: MealType;
+  servings: number;
+  date?: string;
+  notes?: string;
+};
+
+export type DailyNutritionSummary = {
+  date: string;
+  totals: {
+    calories: number;
+    proteinGrams: number;
+    carbsGrams: number;
+    fatGrams: number;
+  };
+  target: {
+    dailyCalories: number;
+    proteinGrams: number;
+    carbsGrams: number;
+    fatGrams: number;
+  } | null;
+  remaining: {
+    calories: number;
+    proteinGrams: number;
+    carbsGrams: number;
+    fatGrams: number;
+  };
+  mealBreakdown: Record<
+    MealType,
+    {
+      calories: number;
+      proteinGrams: number;
+      carbsGrams: number;
+      fatGrams: number;
+      itemsCount: number;
+    }
+  >;
+  logsCount: number;
+};
+
+export type WeeklyNutritionSummary = {
+  startDate: string;
+  endDate: string;
+  averageCalories: number;
+  days: Array<{
+    date: string;
+    calories: number;
+    proteinGrams: number;
+    carbsGrams: number;
+    fatGrams: number;
+  }>;
+};
+
+export const getNutritionProfile = () => get<NutritionProfileResponse>("/api/nutrition/profile");
+
+export const updateNutritionProfile = (input: NutritionProfileUpdateInput) =>
+  put<NutritionProfileResponse>("/api/nutrition/profile", input);
+
+export const getFoodItems = (search?: string, limit?: number) => {
+  const params = new URLSearchParams();
+  if (search) params.set("search", search);
+  if (limit) params.set("limit", String(limit));
+  const queryString = params.toString();
+  return get<FoodItem[]>(`/api/nutrition/foods${queryString ? `?${queryString}` : ""}`);
+};
+
+export const getFoodLogs = (date?: string) => {
+  const params = new URLSearchParams();
+  if (date) params.set("date", date);
+  const queryString = params.toString();
+  return get<FoodLog[]>(`/api/nutrition/logs${queryString ? `?${queryString}` : ""}`);
+};
+
+export const createFoodLog = (input: FoodLogInput) => post<FoodLog>("/api/nutrition/logs", input);
+
+export const updateFoodLog = (
+  id: string,
+  input: Partial<Pick<FoodLogInput, "servings" | "mealType" | "notes">>
+) => put<FoodLog>(`/api/nutrition/logs/${id}`, input);
+
+export const deleteFoodLog = (id: string) => deleteRequest<{ message: string }>(`/api/nutrition/logs/${id}`);
+
+export const getDailyNutritionSummary = (date?: string) => {
+  const params = new URLSearchParams();
+  if (date) params.set("date", date);
+  const queryString = params.toString();
+  return get<DailyNutritionSummary>(`/api/nutrition/summary/daily${queryString ? `?${queryString}` : ""}`);
+};
+
+export const getWeeklyNutritionSummary = (date?: string) => {
+  const params = new URLSearchParams();
+  if (date) params.set("date", date);
+  const queryString = params.toString();
+  return get<WeeklyNutritionSummary>(`/api/nutrition/summary/weekly${queryString ? `?${queryString}` : ""}`);
+};

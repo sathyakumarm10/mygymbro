@@ -9,6 +9,7 @@ import authRouter from "./routes/auth.js";
 import exercisesRouter from "./routes/exercises.js";
 import profileRouter from "./routes/profile.js";
 import workoutsRouter from "./routes/workouts.js";
+import nutritionRouter from "./routes/nutrition.js";
 
 dotenv.config();
 
@@ -49,6 +50,7 @@ app.use("/api/auth", authRouter);
 app.use("/api", exercisesRouter);
 app.use("/api/profile", profileRouter);
 app.use("/api", workoutsRouter);
+app.use("/api/nutrition", nutritionRouter);
 
 const startServer = async () => {
   try {

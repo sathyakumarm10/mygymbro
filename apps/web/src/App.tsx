@@ -5,7 +5,8 @@ import { ExerciseDetailPage, ExerciseLibraryPage } from "./pages/Exercises";
 import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
 import { Profile } from "./pages/Profile";
-import { NutritionPage, SleepPage, ProgressPage } from "./pages/PlaceholderPages";
+import { SleepPage, ProgressPage } from "./pages/PlaceholderPages";
+import { Nutrition } from "./pages/Nutrition";
 import { WorkoutDashboard } from "./pages/workout/WorkoutDashboard";
 import { WorkoutBuilder } from "./pages/workout/WorkoutBuilder";
 import { ActiveWorkout } from "./pages/workout/ActiveWorkout";
@@ -34,7 +35,7 @@ function ProtectedApp() {
         <Route path="/workout/builder" element={<WorkoutBuilder />} />
         <Route path="/workout/active/:id" element={<ActiveWorkout />} />
         <Route path="/workout/summary/:id" element={<WorkoutSummary />} />
-        <Route path="/nutrition" element={<NutritionPage />} />
+        <Route path="/nutrition" element={<Nutrition />} />
         <Route path="/sleep" element={<SleepPage />} />
         <Route path="/progress" element={<ProgressPage />} />
         <Route path="/profile" element={<Profile />} />
